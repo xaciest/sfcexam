@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HKSI Paper 1 测验与全真模拟考试系统</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">HKSI LE · Paper 1</div>
+        <h1>香港证券卷一测验</h1>
+        <p>基本证券及期货规例 · 1,269题</p>
+      </div>
+      <nav id="nav-list" class="nav-list"></nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-tools">
+          <button id="btn-theme" class="btn btn-sm" style="flex:1" title="切换深浅色主题">🌙 深色</button>
+          <button id="btn-backup" class="btn btn-sm" style="flex:1" title="导出或导入学习进度">💾 备份</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);text-align:center;">
+          数据依据 2025年10月温习手册及题库
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="mobile-topbar">
+        <button id="btn-menu" class="btn btn-sm">☰ 菜单</button>
+        <strong style="font-size:15px;">HKSI Paper 1 测验系统</strong>
+        <button id="btn-theme-mobile" class="btn btn-sm">🌙</button>
+      </header>
+      <main id="main-content" class="content-wrap"></main>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <script src="data/hksi_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
