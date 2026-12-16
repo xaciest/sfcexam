@@ -995,6 +995,108 @@ button, input, select {
   border-top: 1px solid var(--border);
 }
 
+/* Fixed Bottom Action Dock (prevents buttons from shifting with content height) */
+.has-bottom-dock {
+  padding-bottom: 112px;
+}
+
+.fixed-bottom-dock {
+  position: fixed;
+  left: 248px;
+  right: 0;
+  bottom: 0;
+  z-index: 24;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08);
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+[data-theme="dark"] .fixed-bottom-dock {
+  box-shadow: 0 -4px 22px rgba(0, 0, 0, 0.36);
+}
+
+.dock-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.dock-left {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-center {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-btn-nav {
+  min-width: 116px;
+  justify-content: center;
+}
+
+.dock-btn-flip {
+  min-width: 108px;
+  justify-content: center;
+}
+
+.dock-btn-master {
+  min-width: 132px;
+  justify-content: center;
+}
+
+.dock-btn-mask {
+  min-width: 148px;
+  justify-content: center;
+}
+
+.dock-page-info {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 88px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.dock-kbd {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 6px;
+}
+
+#quiz-toggle-mask,
+[data-toggle-list-hide] {
+  min-width: 148px;
+  justify-content: center;
+}
+
+[data-list-reveal],
+[data-list-rehide] {
+  min-width: 102px;
+  justify-content: center;
+}
+
 /* Navigator Grid */
 .nav-panel {
   background: var(--surface);
@@ -1316,7 +1418,7 @@ kbd {
 /* Toast */
 .toast {
   position: fixed;
-  bottom: 22px;
+  bottom: 96px;
   right: 22px;
   background: #0f172a;
   color: #fff;
@@ -1355,4 +1457,17 @@ kbd {
   .chapters-grid, .papers-grid { grid-template-columns: 1fr; }
   .ch-report-row { grid-template-columns: 1fr 70px; }
   .ch-report-row .hide-sm { display: none; }
+  .has-bottom-dock { padding-bottom: 116px; }
+  .fixed-bottom-dock {
+    left: 0;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .dock-inner { gap: 6px; }
+  .dock-btn-nav { min-width: 82px; padding: 9px 10px; font-size: 13px; }
+  .dock-btn-flip { min-width: 78px; padding: 9px 10px; font-size: 13px; }
+  .dock-btn-master { min-width: 96px; padding: 9px 10px; font-size: 13px; }
+  .dock-btn-mask { min-width: 112px; padding: 9px 10px; font-size: 12.5px; }
+  .dock-page-info { min-width: 64px; font-size: 12px; }
+  .dock-kbd { display: none; }
+  .toast { bottom: 82px; right: 12px; left: 12px; text-align: center; }
 }

@@ -836,7 +836,7 @@
         !current
           ? `<div class="card empty-state"><div class="empty-icon">🎉</div><h3>当前筛选下的知识闪卡已全部掌握！</h3><p style="margin-top:6px;">取消勾选“仅看未掌握”可重新复习全部内容。</p></div>`
           : `
-          <div class="flashcard-stage">
+          <div class="flashcard-stage has-bottom-dock">
             <div class="flashcard-box" id="fc-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                 <span class="badge badge-primary">${esc(CHMAP.get(current.chapter).title)}</span>
@@ -867,16 +867,22 @@
                   : `<div style="text-align:center;padding:24px 0;color:var(--text-muted);font-size:13.5px;">👆 点击卡片或按 <kbd>Space</kbd> 查看完整答案与官方温习手册详解</div>`
               }
             </div>
+          </div>
 
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px;flex-wrap:wrap;">
-              <button class="btn" id="fc-prev" ${state.flashIndex === 0 ? "disabled" : ""}>← 上一张</button>
-              <div style="display:flex;gap:8px;">
-                <button class="btn btn-soft" id="fc-flip">${state.flashFlipped ? "隐藏答案" : "显示答案"}</button>
-                <button class="btn ${isMastered ? "" : "btn-accent"}" id="fc-toggle-master">${isMastered ? "取消已掌握" : "✅ 标记已掌握"}</button>
+          <div class="fixed-bottom-dock">
+            <div class="dock-inner">
+              <div class="dock-left">
+                <button class="btn dock-btn-nav" id="fc-prev" ${state.flashIndex === 0 ? "disabled" : ""}>← 上一张</button>
               </div>
-              <button class="btn btn-primary" id="fc-next" ${state.flashIndex >= cards.length - 1 ? "disabled" : ""}>下一张 →</button>
+              <div class="dock-center">
+                <button class="btn btn-soft dock-btn-flip" id="fc-flip">${state.flashFlipped ? "隐藏答案" : "显示答案"}</button>
+                <button class="btn dock-btn-master ${isMastered ? "" : "btn-accent"}" id="fc-toggle-master">${isMastered ? "取消已掌握" : "✅ 标记已掌握"}</button>
+              </div>
+              <div class="dock-right">
+                <button class="btn btn-primary dock-btn-nav" id="fc-next" ${state.flashIndex >= cards.length - 1 ? "disabled" : ""}>下一张 →</button>
+              </div>
             </div>
-            <div class="kbd-hint">快捷键：<kbd>Space</kbd> 翻转卡片 · <kbd>←</kbd> / <kbd>→</kbd> 切换 · <kbd>M</kbd> 标记已掌握</div>
+            <div class="dock-kbd">快捷键：<kbd>Space</kbd> 翻转卡片 · <kbd>←</kbd> / <kbd>→</kbd> 切换 · <kbd>M</kbd> 标记已掌握</div>
           </div>
           `
       }
@@ -914,6 +920,7 @@
         </select>
       </div>
 
+      <div class="${wrongQs.length ? "has-bottom-dock" : ""}">
       ${
         !wrongQs.length
           ? `<div class="card empty-state"><div class="empty-icon">✨</div><h3>太棒了，当前没有错题！</h3><p style="margin-top:6px;">去章节练习或模拟考试挑战一下吧。</p></div>`
@@ -929,6 +936,24 @@
                 });
               })
               .join("")
+      }
+      </div>
+      ${
+        wrongQs.length
+          ? `<div class="fixed-bottom-dock">
+              <div class="dock-inner">
+                <div class="dock-left">
+                  <button class="btn dock-btn-nav" data-scroll-top>⬆ 返回顶部</button>
+                </div>
+                <div class="dock-center">
+                  <button class="btn dock-btn-mask ${state.listHideAnswers ? "btn-warning-soft" : ""}" data-toggle-list-hide>${state.listHideAnswers ? "👁️ 恢复显示答案" : "🙈 隐藏答案自测"}</button>
+                </div>
+                <div class="dock-right">
+                  <button class="btn btn-primary dock-btn-nav" data-wrong-practice-trigger>🎯 重刷 (${wrongQs.length})</button>
+                </div>
+              </div>
+            </div>`
+          : ""
       }
     `;
   }
@@ -946,6 +971,7 @@
           ${bmQs.length ? `<button class="btn btn-primary" id="bm-practice-all">⭐ 专项练习收藏题 (${bmQs.length} 题)</button>` : ""}
         </div>
       </div>
+      <div class="${bmQs.length ? "has-bottom-dock" : ""}">
       ${
         !bmQs.length
           ? `<div class="card empty-state"><div class="empty-icon">⭐</div><h3>还没有收藏题目</h3><p style="margin-top:6px;">刷题时点击右上角“收藏”按钮即可加入这里。</p></div>`
@@ -956,6 +982,24 @@
                 })
               )
               .join("")
+      }
+      </div>
+      ${
+        bmQs.length
+          ? `<div class="fixed-bottom-dock">
+              <div class="dock-inner">
+                <div class="dock-left">
+                  <button class="btn dock-btn-nav" data-scroll-top>⬆ 返回顶部</button>
+                </div>
+                <div class="dock-center">
+                  <button class="btn dock-btn-mask ${state.listHideAnswers ? "btn-warning-soft" : ""}" data-toggle-list-hide>${state.listHideAnswers ? "👁️ 恢复显示答案" : "🙈 隐藏答案自测"}</button>
+                </div>
+                <div class="dock-right">
+                  <button class="btn btn-primary dock-btn-nav" data-bm-practice-trigger>⭐ 专项练 (${bmQs.length})</button>
+                </div>
+              </div>
+            </div>`
+          : ""
       }
     `;
   }
@@ -1064,6 +1108,7 @@
         共匹配 <strong>${results.length}</strong> 道题（第 ${state.searchPage} / ${totalPages} 页）
       </div>
 
+      <div class="${results.length ? "has-bottom-dock" : ""}">
       ${
         !slice.length
           ? `<div class="card empty-state"><div class="empty-icon">🔍</div><h3>没有找到匹配的题目</h3><p>试试更短的关键词，或切换繁体/简体写法（如「證監會」「証監會」「內幕交易」）。</p></div>`
@@ -1075,13 +1120,23 @@
               )
               .join("")
       }
+      </div>
 
       ${
-        totalPages > 1
-          ? `<div style="display:flex;justify-content:center;gap:10px;margin-top:16px;align-items:center;">
-              <button class="btn btn-sm" id="search-prev" ${state.searchPage <= 1 ? "disabled" : ""}>← 上一页</button>
-              <span style="font-size:13px;color:var(--text-muted);">第 ${state.searchPage} / ${totalPages} 页</span>
-              <button class="btn btn-sm" id="search-next" ${state.searchPage >= totalPages ? "disabled" : ""}>下一页 →</button>
+        results.length
+          ? `<div class="fixed-bottom-dock">
+              <div class="dock-inner">
+                <div class="dock-left">
+                  <button class="btn dock-btn-nav" id="search-prev" ${state.searchPage <= 1 ? "disabled" : ""}>← 上一页</button>
+                </div>
+                <div class="dock-center">
+                  <span class="dock-page-info">第 ${state.searchPage} / ${totalPages} 页</span>
+                  <button class="btn btn-sm dock-btn-mask ${state.listHideAnswers ? "btn-warning-soft" : ""}" data-toggle-list-hide>${state.listHideAnswers ? "👁️ 恢复显示答案" : "🙈 隐藏答案自测"}</button>
+                </div>
+                <div class="dock-right">
+                  <button class="btn btn-primary dock-btn-nav" id="search-next" ${state.searchPage >= totalPages ? "disabled" : ""}>下一页 →</button>
+                </div>
+              </div>
             </div>`
           : ""
       }
@@ -1250,7 +1305,7 @@
               <button class="btn btn-primary" id="quiz-resume-big">▶ 继续答题</button>
             </div>`
           : `
-          <div class="quiz-shell">
+          <div class="quiz-shell has-bottom-dock">
             <div class="question-card">
               <div class="q-header">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1303,19 +1358,6 @@
                     </div>`
                   : ""
               }
-
-              <div class="quiz-footer-nav">
-                <button class="btn" id="quiz-prev" ${qz.index === 0 ? "disabled" : ""}>← 上一题</button>
-                <div style="font-size:12px;color:var(--text-muted);display:flex;gap:8px;align-items:center;">
-                  ${qz.mode === "wrong" && isInstantRevealed && chosen === q.answer ? `<button class="btn btn-xs btn-accent" id="quiz-master-wrong">✓ 移出错题本</button>` : ""}
-                </div>
-                ${
-                  qz.index < total - 1
-                    ? `<button class="btn btn-primary" id="quiz-next">下一题 →</button>`
-                    : `<button class="btn btn-accent" id="quiz-finish-last">完成并交卷 ✓</button>`
-                }
-              </div>
-              <div class="kbd-hint">快捷键：<kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd> 或 <kbd>1</kbd>-<kbd>4</kbd> 选答案 · <kbd>←</kbd>/<kbd>→</kbd> 切题 · <kbd>F</kbd> 标记 · <kbd>H</kbd> 隐藏/恢复答案提示</div>
             </div>
 
             <aside class="nav-panel">
@@ -1340,6 +1382,28 @@
                 ${!isMasked ? `<span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;border-color:#f59e0b;border-radius:50%;"></span>已标记</span>` : ""}
               </div>
             </aside>
+          </div>
+
+          <div class="fixed-bottom-dock">
+            <div class="dock-inner">
+              <div class="dock-left">
+                <button class="btn dock-btn-nav" id="quiz-prev" ${qz.index === 0 ? "disabled" : ""}>← 上一题</button>
+              </div>
+              <div class="dock-center">
+                <button class="btn btn-sm dock-btn-mask ${isMasked ? "btn-warning-soft" : ""}" id="quiz-toggle-mask-dock" title="暂时隐藏已勾选标记和答案提示 (快捷键 H)">
+                  ${isMasked ? "👁️ 恢复原标记与答案" : "🙈 隐藏标记与答案"}
+                </button>
+                ${qz.mode === "wrong" && isInstantRevealed && chosen === q.answer ? `<button class="btn btn-sm btn-accent" id="quiz-master-wrong">✓ 移出错题本</button>` : ""}
+              </div>
+              <div class="dock-right">
+                ${
+                  qz.index < total - 1
+                    ? `<button class="btn btn-primary dock-btn-nav" id="quiz-next">下一题 →</button>`
+                    : `<button class="btn btn-accent dock-btn-nav" id="quiz-finish-last">完成并交卷 ✓</button>`
+                }
+              </div>
+            </div>
+            <div class="dock-kbd">快捷键：<kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd> 或 <kbd>1</kbd>-<kbd>4</kbd> 选答案 · <kbd>←</kbd>/<kbd>→</kbd> 切题 · <kbd>F</kbd> 标记 · <kbd>H</kbd> 隐藏/恢复答案提示</div>
           </div>
           `
       }
@@ -1438,6 +1502,7 @@
         </div>
       </div>
 
+      <div class="has-bottom-dock">
       ${
         !filteredItems.length
           ? `<div class="card empty-state"><div class="empty-icon">🎉</div><h3>该筛选条件下没有题目</h3></div>`
@@ -1504,6 +1569,25 @@
               })
               .join("")
       }
+      </div>
+
+      <div class="fixed-bottom-dock">
+        <div class="dock-inner">
+          <div class="dock-left">
+            <button class="btn dock-btn-nav" data-scroll-top>⬆ 返回顶部</button>
+          </div>
+          <div class="dock-center">
+            <button class="btn dock-btn-mask ${state.listHideAnswers ? "btn-warning-soft" : ""}" data-toggle-list-hide>
+              ${state.listHideAnswers ? "👁️ 恢复显示原答与答案" : "🙈 隐藏答案与标记自测"}
+            </button>
+          </div>
+          <div class="dock-right">
+            <button class="btn btn-soft dock-btn-nav" data-revfilter="${state.reviewFilter === "wrong" ? "all" : "wrong"}">
+              ${state.reviewFilter === "wrong" ? `查看全部 (${r.total})` : `仅看错题 (${r.wrong})`}
+            </button>
+          </div>
+        </div>
+      </div>
     `;
   }
 
@@ -1879,6 +1963,11 @@
       });
     });
 
+    // Scroll-to-top buttons inside fixed bottom docks
+    main.querySelectorAll("[data-scroll-top]").forEach((btn) => {
+      btn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
     // Global Hide/Show Answers toggle & per-card self-test handlers (Wrong Book, Bookmarks, Search, Report)
     main.querySelectorAll("[data-toggle-list-hide]").forEach((btn) => {
       btn.onclick = () => {
@@ -2042,9 +2131,9 @@
     const fcFlip = document.getElementById("fc-flip");
     if (fcFlip) fcFlip.onclick = () => { state.flashFlipped = !state.flashFlipped; render(); };
     const fcPrev = document.getElementById("fc-prev");
-    if (fcPrev) fcPrev.onclick = () => { state.flashIndex = Math.max(0, state.flashIndex - 1); state.flashFlipped = false; render(); };
+    if (fcPrev) fcPrev.onclick = () => { state.flashIndex = Math.max(0, state.flashIndex - 1); state.flashFlipped = false; render(); if (window.scrollY > 120) window.scrollTo({ top: 0 }); };
     const fcNext = document.getElementById("fc-next");
-    if (fcNext) fcNext.onclick = () => { state.flashIndex++; state.flashFlipped = false; render(); };
+    if (fcNext) fcNext.onclick = () => { state.flashIndex++; state.flashFlipped = false; render(); if (window.scrollY > 120) window.scrollTo({ top: 0 }); };
     const fcToggle = document.getElementById("fc-toggle-master");
     if (fcToggle) {
       fcToggle.onclick = () => {
@@ -2067,22 +2156,22 @@
         render();
       };
     }
+    const launchWrongPractice = () => {
+      let qs = progress.wrongIds.map((id) => QMAP.get(id)).filter(Boolean);
+      if (state.wrongChapterFilter !== "all") {
+        qs = qs.filter((q) => q.chapter === Number(state.wrongChapterFilter));
+      }
+      startSession({
+        title: "错题本专项重练",
+        subtitle: "即时判分 · 答对后可一键移出错题本",
+        mode: "wrong",
+        questions: shuffle(qs),
+        instantFeedback: true,
+      });
+    };
     const wrongPrac = document.getElementById("wrong-practice-all");
-    if (wrongPrac) {
-      wrongPrac.onclick = () => {
-        let qs = progress.wrongIds.map((id) => QMAP.get(id)).filter(Boolean);
-        if (state.wrongChapterFilter !== "all") {
-          qs = qs.filter((q) => q.chapter === Number(state.wrongChapterFilter));
-        }
-        startSession({
-          title: "错题本专项重练",
-          subtitle: "即时判分 · 答对后可一键移出错题本",
-          mode: "wrong",
-          questions: shuffle(qs),
-          instantFeedback: true,
-        });
-      };
-    }
+    if (wrongPrac) wrongPrac.onclick = launchWrongPractice;
+    main.querySelectorAll("[data-wrong-practice-trigger]").forEach((el) => { el.onclick = launchWrongPractice; });
     const wrongClear = document.getElementById("wrong-clear-all");
     if (wrongClear) {
       wrongClear.onclick = () => {
@@ -2096,19 +2185,19 @@
     }
 
     // Bookmarks actions
+    const launchBmPractice = () => {
+      const qs = progress.bookmarks.map((id) => QMAP.get(id)).filter(Boolean);
+      startSession({
+        title: "收藏夹专项练习",
+        subtitle: "即时判分模式",
+        mode: "bookmark",
+        questions: qs,
+        instantFeedback: true,
+      });
+    };
     const bmPrac = document.getElementById("bm-practice-all");
-    if (bmPrac) {
-      bmPrac.onclick = () => {
-        const qs = progress.bookmarks.map((id) => QMAP.get(id)).filter(Boolean);
-        startSession({
-          title: "收藏夹专项练习",
-          subtitle: "即时判分模式",
-          mode: "bookmark",
-          questions: qs,
-          instantFeedback: true,
-        });
-      };
-    }
+    if (bmPrac) bmPrac.onclick = launchBmPractice;
+    main.querySelectorAll("[data-bm-practice-trigger]").forEach((el) => { el.onclick = launchBmPractice; });
 
     // History actions
     const clearHist = document.getElementById("btn-clear-history");
@@ -2180,6 +2269,9 @@
 
       const toggleMaskBtn = document.getElementById("quiz-toggle-mask");
       if (toggleMaskBtn) toggleMaskBtn.onclick = () => toggleQuizMask();
+
+      const toggleMaskDock = document.getElementById("quiz-toggle-mask-dock");
+      if (toggleMaskDock) toggleMaskDock.onclick = () => toggleQuizMask();
 
       const unmaskInline = document.getElementById("quiz-unmask-inline");
       if (unmaskInline) unmaskInline.onclick = () => toggleQuizMask();
@@ -2255,10 +2347,10 @@
       }
 
       const prevBtn = document.getElementById("quiz-prev");
-      if (prevBtn) prevBtn.onclick = () => { if (qz.index > 0) { qz.index--; render(); } };
+      if (prevBtn) prevBtn.onclick = () => { if (qz.index > 0) { qz.index--; render(); if (window.scrollY > 120) window.scrollTo({ top: 0 }); } };
 
       const nextBtn = document.getElementById("quiz-next");
-      if (nextBtn) nextBtn.onclick = () => { if (qz.index < qz.questions.length - 1) { qz.index++; render(); } };
+      if (nextBtn) nextBtn.onclick = () => { if (qz.index < qz.questions.length - 1) { qz.index++; render(); if (window.scrollY > 120) window.scrollTo({ top: 0 }); } };
 
       const masterWrong = document.getElementById("quiz-master-wrong");
       if (masterWrong) {
