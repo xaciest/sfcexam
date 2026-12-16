@@ -930,6 +930,18 @@ button, input, select {
   line-height: 1.6;
 }
 
+.rule-alert-box.outdated {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.rule-alert-box.corrected {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
 .mask-banner {
   display: flex;
   align-items: center;

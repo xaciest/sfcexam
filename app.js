@@ -95,7 +95,13 @@
   function renderEvidenceBlocks(q, { showFallbackLine = false } = {}) {
     const ms = q.manualKey ? MANUAL_SECTIONS[q.manualKey] : null;
     const verifyLabel =
-      q.manualVerifyMode === "exact" ? "✅ 节号+内容双重验证" : "✅ 官方手册条款匹配";
+      q.manualVerifyMode === "exact" ? "✅ 节号+内容双重验证" : "✅ 3.5版手册条款匹配";
+    const alertCls = q.outdatedAnswer ? "outdated" : q.legacyAnswer ? "corrected" : "";
+    const alertPrefix = q.outdatedAnswer
+      ? "🚫 <strong>3.5 版旧规过时警告：</strong>"
+      : q.legacyAnswer
+      ? "✅ <strong>已按 3.5 版校正答案：</strong>"
+      : "⚠️ <strong>3.5 版法规变动提示：</strong>";
     return `
       <div class="source-meta-bar">
         <span>📄 <strong>题目出处：</strong>${esc(q.exactSource || q.sourceLabel)}</span>
@@ -104,14 +110,14 @@
         q.explanation
           ? `<div class="exp-body" style="margin-top:6px;"><strong>解析：</strong>${esc(q.explanation)}</div>`
           : showFallbackLine && !ms
-          ? `<div class="exp-body" style="margin-top:6px;">请对照《Paper 1 温习手册》${esc(q.ref || CHMAP.get(q.chapter).title)} 核对相关法规条文。正确答案选 <strong>${q.answer}</strong>。</div>`
+          ? `<div class="exp-body" style="margin-top:6px;">请对照《Paper 1 温习手册（第 3.5 版）》${esc(q.ref || CHMAP.get(q.chapter).title)} 核对相关法规条文。正确答案选 <strong>${q.answer}</strong>。</div>`
           : ""
       }
       ${
         ms
           ? `<div class="manual-quote-box">
               <div class="manual-quote-header">
-                <span>📘 2025年10月官方温习手册原文 · 第 ${ms.ch} 章 ${esc(ms.secId)} 节（手册 p.${esc(ms.manualPage)} / PDF 第 ${ms.pdfPage} 页）</span>
+                <span>📘 2026年4月 3.5 版官方温习手册原文 · 第 ${ms.ch} 章 ${esc(ms.secId)} 节（手册 p.${esc(ms.manualPage)} / PDF 第 ${ms.pdfPage} 页）</span>
                 <span class="badge badge-success" style="font-size:11px;">${verifyLabel}</span>
               </div>
               <div style="font-size:12px;color:var(--text-muted);margin-bottom:5px;">${esc(ms.heading)}</div>
@@ -121,7 +127,7 @@
       }
       ${
         q.ruleAlert
-          ? `<div class="rule-alert-box">⚠️ <strong>2025 新版法规变动提示：</strong>${esc(q.ruleAlert)}</div>`
+          ? `<div class="rule-alert-box ${alertCls}">${alertPrefix}${esc(q.ruleAlert)}</div>`
           : ""
       }
     `;
@@ -335,8 +341,8 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function buildWeightedMockQuestions(count = 60, strategy = "balanced") {
-    // Strictly proportional to HKSI Paper 1 chapter weights
+  function buildWeightedMockQuestions(count = 60, strategy = "balanced", excludeOutdated = true) {
+    // Strictly proportional to HKSI Paper 1 Official v3.5 chapter weights
     const totalWeight = DATA.chapters.reduce((s, c) => s + c.examWeight, 0);
     const quotas = DATA.chapters.map((c) => ({
       ch: c.id,
@@ -360,7 +366,7 @@
 
     const picked = [];
     for (const { ch, need } of quotas) {
-      let pool = DATA.questions.filter((q) => q.chapter === ch);
+      let pool = DATA.questions.filter((q) => q.chapter === ch && (!excludeOutdated || !q.outdatedAnswer));
       if (strategy === "explained") {
         const expPool = pool.filter((q) => q.explanation && q.explanation.length > 10);
         const rest = shuffle(pool.filter((q) => !q.explanation || q.explanation.length <= 10));
@@ -530,7 +536,7 @@
           <div class="ch-report-row" style="cursor:pointer;" data-open-ch="${ch.id}">
             <div>
               <strong style="font-size:13.5px;">第 ${ch.id} 章 · ${esc(ch.shortTitle)}</strong>
-              <div style="font-size:11.5px;color:var(--text-muted);">考纲权重约 ${ch.examWeight}/60 题 · 共 ${st.total} 题</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">3.5版官方比重 ${esc(ch.examWeightBand || "")}（组卷 ${ch.examWeight}/60 题）· 共 ${st.total} 题</div>
             </div>
             <div>
               <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
@@ -556,7 +562,7 @@
       <div class="hero-banner">
         <div>
           <h2>HKSI Paper 1 香港证券及期货从业员资格考试（卷一）</h2>
-          <p>严格依据 2025年10月第 3.4.2 版官方温习手册与学习文件夹全套资料构建：涵盖 9 章专项题库（793 题）、官方双语模拟卷（60 题）、官方历届真题（60 题）、7 套仿真试卷（356 题）及 94 张手册知识测验闪卡。</p>
+          <p>已全面核对并升级至 2026年4月第 3.5 版官方温习手册（2026年6月30日起生效）：涵盖 9 章专项题库（793 题）、3.5 版新考纲精编专题（20 题）、官方双语模拟卷（60 题）、官方历届真题（60 题）、7 套仿真试卷（356 题）及 ${DATA.flashcards.length} 张手册知识测验闪卡。</p>
           <div class="hero-pills">
             <span class="hero-pill">📝 实际考试：60 题单选题</span>
             <span class="hero-pill">⏱ 考试时长：90 分钟</span>
@@ -565,6 +571,7 @@
         </div>
         <div class="hero-actions">
           <button class="btn btn-white" id="dash-start-mock">🎯 开始全真 60 题模拟考</button>
+          <button class="btn btn-ghost-white" id="dash-start-v35">🆕 3.5版新规专题 (20题)</button>
           <button class="btn btn-ghost-white" id="dash-start-official">🏛️ 官方双语 60 题真题</button>
         </div>
       </div>
@@ -656,7 +663,7 @@
                 <span class="chapter-num">${ch.id}</span>
                 <div>
                   <div class="chapter-title">${esc(ch.shortTitle)}</div>
-                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">考试权重约 ${ch.examWeight} 题</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">3.5版官方比重 ${esc(ch.examWeightBand || "")}（约 ${ch.examWeight} 题）</div>
                 </div>
               </div>
               <span class="badge badge-primary">${st.total} 题</span>
@@ -687,7 +694,7 @@
       <div class="page-header">
         <div>
           <h2 class="page-title">按学习资料章节练习</h2>
-          <p class="page-subtitle">完全同步《Paper 1 温习手册（2025年10月 第3.4.2版）》9 大章节结构，支持按小节精细刷题、即时解析与错题专攻。</p>
+          <p class="page-subtitle">完全同步《Paper 1 温习手册（2026年4月 第 3.5 版 · 6月30日起生效）》9 大章节结构与官方考试比重，支持按小节精细刷题、即时解析与 3.5 版新规专攻。</p>
         </div>
         <button class="btn btn-soft" id="btn-goto-flash">🗂️ 温习手册知识测验闪卡 (${DATA.flashcards.length} 题)</button>
       </div>
@@ -696,8 +703,10 @@
   }
 
   function renderMockView() {
+    const outdatedCount = DATA.questions.filter((q) => q.outdatedAnswer).length;
+    const validPoolCount = DATA.questions.length - outdatedCount;
     const weightPills = DATA.chapters
-      .map((c) => `<span class="badge">第${c.id}章: ${c.examWeight}题</span>`)
+      .map((c) => `<span class="badge">第${c.id}章: ${c.examWeight}题 (${esc(c.examWeightBand || "")})</span>`)
       .join("");
 
     const papersHtml = DATA.papers
@@ -740,8 +749,8 @@
               <span class="badge badge-primary">推荐 · 智能组卷</span>
               <span class="badge badge-success">每次组卷不重样</span>
             </div>
-            <h3 style="font-size:18px;font-weight:700;">按实际考试权重 · 智能仿真随机组卷</h3>
-            <p style="font-size:13px;color:var(--text-secondary);margin-top:4px;">严格按 9 大章节真实考纲权重从 1,269 题全库中分层抽题，模拟真实 HKSI 卷一试卷结构：</p>
+            <h3 style="font-size:18px;font-weight:700;">按 3.5 版官方考试比重 · 智能仿真随机组卷</h3>
+            <p style="font-size:13px;color:var(--text-secondary);margin-top:4px;">严格依据 3.5 版官方手册（p.xi–xii）9 大章节题目分布比重，从全库 ${DATA.questions.length} 题（现行有效 ${validPoolCount} 题）中分层抽题：</p>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;">${weightPills}</div>
@@ -757,11 +766,17 @@
           <div class="form-group" style="margin:0;">
             <label class="form-label">抽题策略</label>
             <select id="mock-strategy" class="select" style="width:100%;">
-              <option value="balanced">标准全库随机抽题（1,269 题池）</option>
+              <option value="balanced">标准全库随机抽题（${validPoolCount} 题现行有效池）</option>
               <option value="smart">智能查漏补缺（优先抽未做题与错题）</option>
               <option value="explained">优先抽取带官方/详尽解析题目</option>
             </select>
           </div>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+            <input type="checkbox" id="mock-exclude-outdated" checked />
+            自动排除 ${outdatedCount} 道旧版法规过时题（推荐，确保模考完全贴合 3.5 版现行法例）
+          </label>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-primary" id="btn-launch-smart-mock">🚀 开始限时全真模拟考</button>
@@ -776,7 +791,9 @@
 
   function renderFlashcards() {
     let cards = DATA.flashcards.slice();
-    if (state.flashChapterFilter !== "all") {
+    if (state.flashChapterFilter === "v35") {
+      cards = cards.filter((c) => c.id.startsWith("FC-V35-"));
+    } else if (state.flashChapterFilter !== "all") {
       cards = cards.filter((c) => c.chapter === Number(state.flashChapterFilter));
     }
     if (state.flashOnlyUnmastered) {
@@ -792,7 +809,7 @@
       <div class="page-header">
         <div>
           <h2 class="page-title">官方温习手册 · 章节知识测验闪卡</h2>
-          <p class="page-subtitle">完整提取自《Paper 1 温习手册_Oct 2025.pdf》第 1–9 章每章末尾官方“知识测验”与标准答案，适合考前速记核心法规条款。</p>
+          <p class="page-subtitle">完整提取自《Paper 1 温习手册（第 3.5 版 · 2026年4月）》第 1–9 章每章末尾官方“知识测验”（94 题，附第 8 章第 12 题第 13 类勘误）并新增 8 张 3.5 版新规速记卡。</p>
         </div>
         <span class="badge badge-success">已掌握 ${totalMastered} / ${DATA.flashcards.length}</span>
       </div>
@@ -800,6 +817,7 @@
       <div class="search-bar" style="align-items:center;">
         <select id="fc-ch-filter" class="select">
           <option value="all">全部章节（${DATA.flashcards.length} 张）</option>
+          <option value="v35" ${state.flashChapterFilter === "v35" ? "selected" : ""}>🆕 3.5 版新增考点速记卡（${DATA.flashcards.filter((f) => f.id.startsWith("FC-V35-")).length} 张）</option>
           ${DATA.chapters
             .map((c) => {
               const cnt = DATA.flashcards.filter((f) => f.chapter === c.id).length;
@@ -986,6 +1004,9 @@
     let results = DATA.questions.filter((q) => {
       if (state.searchChapter !== "all" && q.chapter !== Number(state.searchChapter)) return false;
       if (state.searchSource !== "all") {
+        if (state.searchSource === "v35_new" && q.source !== "v35_new") return false;
+        if (state.searchSource === "alerts" && !q.ruleAlert) return false;
+        if (state.searchSource === "outdated" && !q.outdatedAnswer) return false;
         if (state.searchSource === "explained" && (!q.explanation || q.explanation.length < 5)) return false;
         if (state.searchSource === "official" && q.source !== "official_mock" && q.source !== "official_past") return false;
         if (state.searchSource === "chapter_bank" && q.source !== "chapter_bank") return false;
@@ -1029,7 +1050,10 @@
           ${DATA.chapters.map((c) => `<option value="${c.id}" ${String(state.searchChapter) === String(c.id) ? "selected" : ""}>第 ${c.id} 章：${esc(c.shortTitle)}</option>`).join("")}
         </select>
         <select id="search-src" class="select">
-          <option value="all" ${state.searchSource === "all" ? "selected" : ""}>全部来源</option>
+          <option value="all" ${state.searchSource === "all" ? "selected" : ""}>全部来源 (${DATA.questions.length})</option>
+          <option value="v35_new" ${state.searchSource === "v35_new" ? "selected" : ""}>🆕 3.5版新考纲精编 (${DATA.questions.filter((q) => q.source === "v35_new").length})</option>
+          <option value="alerts" ${state.searchSource === "alerts" ? "selected" : ""}>⚠️ 含3.5版变动／旧规提示 (${DATA.questions.filter((q) => q.ruleAlert).length})</option>
+          <option value="outdated" ${state.searchSource === "outdated" ? "selected" : ""}>🚫 旧规过时题参考 (${DATA.questions.filter((q) => q.outdatedAnswer).length})</option>
           <option value="official" ${state.searchSource === "official" ? "selected" : ""}>官方真题/模拟 (120)</option>
           <option value="explained" ${state.searchSource === "explained" ? "selected" : ""}>含详细解析题目</option>
           <option value="chapter_bank" ${state.searchSource === "chapter_bank" ? "selected" : ""}>海量章节题库 (793)</option>
@@ -1513,11 +1537,13 @@
       let pool = chAll.slice();
       if (cfg.source === "chapter_bank") {
         pool = pool.filter((q) => q.source === "chapter_bank");
+      } else if (cfg.source === "v35_new") {
+        pool = pool.filter((q) => q.source === "v35_new");
       } else if (cfg.source === "explained") {
         pool = pool.filter((q) => q.explanation && q.explanation.length > 5);
       }
       if (cfg.subchapter !== "all") {
-        pool = pool.filter((q) => q.source === "chapter_bank" && String(q.subchapter) === String(cfg.subchapter));
+        pool = pool.filter((q) => String(q.subchapter) === String(cfg.subchapter));
       }
       if (cfg.scope === "unseen") {
         pool = pool.filter((q) => !progress.answered[q.id]);
@@ -1531,6 +1557,7 @@
       const pool = getFilteredPool();
       const finalCount = cfg.count === "all" ? pool.length : Math.min(Number(cfg.count), pool.length);
       const subs = Object.entries(ch.subchapters).filter(([k]) => subCounts[k] > 0);
+      const v35Cnt = chAll.filter((q) => q.source === "v35_new").length;
 
       document.getElementById("modal-root").innerHTML = `
         <div class="modal-backdrop" id="modal-bg">
@@ -1538,7 +1565,7 @@
             <div class="modal-header">
               <div>
                 <div class="modal-title">${esc(ch.title)}</div>
-                <div style="font-size:12.5px;color:var(--text-muted);">考试权重约 ${ch.examWeight}/60 题 · 本章共收录 ${chAll.length} 题</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">3.5版官方比重 ${esc(ch.examWeightBand || "")}（组卷 ${ch.examWeight}/60 题）· 本章共收录 ${chAll.length} 题</div>
               </div>
               <button class="btn btn-sm" id="modal-close">✕</button>
             </div>
@@ -1548,6 +1575,7 @@
               <div class="chip-group">
                 <button class="chip ${cfg.source === "all" ? "active" : ""}" data-cfg="source:all">全部来源 (${chAll.length})</button>
                 <button class="chip ${cfg.source === "chapter_bank" ? "active" : ""}" data-cfg="source:chapter_bank">章节专练题库 (${chBank.length})</button>
+                ${v35Cnt > 0 ? `<button class="chip ${cfg.source === "v35_new" ? "active" : ""}" data-cfg="source:v35_new">🆕 3.5版新规 (${v35Cnt})</button>` : ""}
                 <button class="chip ${cfg.source === "explained" ? "active" : ""}" data-cfg="source:explained">仅含详细解析 (${chAll.filter((q) => q.explanation && q.explanation.length > 5).length})</button>
               </div>
             </div>
@@ -1919,6 +1947,10 @@
         });
       };
     }
+    const dashV35 = document.getElementById("dash-start-v35");
+    if (dashV35) {
+      dashV35.onclick = () => launchPaper("v35_updates_2026", "study");
+    }
     const dashOfficial = document.getElementById("dash-start-official");
     if (dashOfficial) {
       dashOfficial.onclick = () => launchPaper("official_mock_2023", "exam");
@@ -1940,12 +1972,13 @@
       launchSmart.onclick = () => {
         const [cnt, mins] = document.getElementById("mock-spec").value.split(":").map(Number);
         const strat = document.getElementById("mock-strategy").value;
+        const excludeOutdated = document.getElementById("mock-exclude-outdated")?.checked ?? true;
         const stratLabel = strat === "smart" ? "智能查漏补缺" : strat === "explained" ? "精选带解析题" : "全库均衡抽题";
         startSession({
           title: `HKSI Paper 1 智能仿真模拟考（${cnt} 题）`,
-          subtitle: `${stratLabel} · 按 9 章考纲权重配比 · 限时 ${mins} 分钟`,
+          subtitle: `${stratLabel} · 按 3.5 版 9 章官方比重配比 · 限时 ${mins} 分钟`,
           mode: "exam",
-          questions: buildWeightedMockQuestions(cnt, strat),
+          questions: buildWeightedMockQuestions(cnt, strat, excludeOutdated),
           durationSec: mins * 60,
           passPct: 70,
           instantFeedback: false,
@@ -1957,11 +1990,12 @@
       launchSmartStudy.onclick = () => {
         const [cnt] = document.getElementById("mock-spec").value.split(":").map(Number);
         const strat = document.getElementById("mock-strategy").value;
+        const excludeOutdated = document.getElementById("mock-exclude-outdated")?.checked ?? true;
         startSession({
           title: `HKSI Paper 1 综合练习卷（${cnt} 题）`,
-          subtitle: "学习模式 · 选完即时判分与解析",
+          subtitle: "学习模式 · 3.5 版官方比重 · 选完即时判分与解析",
           mode: "chapter",
-          questions: buildWeightedMockQuestions(cnt, strat),
+          questions: buildWeightedMockQuestions(cnt, strat, excludeOutdated),
           durationSec: 0,
           passPct: 70,
           instantFeedback: true,
@@ -2302,7 +2336,9 @@
 
   function getActiveFlashcards() {
     let cards = DATA.flashcards.slice();
-    if (state.flashChapterFilter !== "all") {
+    if (state.flashChapterFilter === "v35") {
+      cards = cards.filter((c) => c.id.startsWith("FC-V35-"));
+    } else if (state.flashChapterFilter !== "all") {
       cards = cards.filter((c) => c.chapter === Number(state.flashChapterFilter));
     }
     if (state.flashOnlyUnmastered) {
