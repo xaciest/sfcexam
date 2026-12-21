@@ -404,7 +404,14 @@ button, input, select {
 .hero-banner h2 {
   font-size: 21px;
   font-weight: 700;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+}
+
+.hero-updated {
+  font-size: 12px;
+  opacity: 0.8;
+  margin-bottom: 8px;
+  letter-spacing: 0.02em;
 }
 
 .hero-banner p {
