@@ -9,7 +9,7 @@
   }
 
   const STORAGE_KEY = "hksi_paper1_state_v1";
-  const APP_UPDATED_AT = "2026-12-21";
+  const APP_UPDATED_AT = "2026-12-21 17:41";
   const QMAP = new Map(DATA.questions.map((q) => [q.id, q]));
   const CHMAP = new Map(DATA.chapters.map((c) => [c.id, c]));
   const MANUAL_SECTIONS = DATA.manualSections || {};
@@ -563,7 +563,7 @@
       <div class="hero-banner">
         <div>
           <h2>HKSI Paper 1 香港证券及期货从业员资格考试（卷一）</h2>
-          <div class="hero-updated">更新日期：${esc(APP_UPDATED_AT)}</div>
+          <div class="hero-updated">最近更新：${esc(APP_UPDATED_AT)}</div>
           <p>已全面核对并升级至 2026年4月第 3.5 版官方温习手册（2026年6月30日起生效）：涵盖 9 章专项题库（793 题）、3.5 版新考纲精编专题（20 题）、官方模拟卷（60 题）、官方往届样题（60 题）、7 套仿真试卷（356 题）及 ${DATA.flashcards.length} 张手册知识测验闪卡。</p>
           <div class="hero-pills">
             <span class="hero-pill">📝 实际考试：60 题单选题</span>
