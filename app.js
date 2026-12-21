@@ -1259,7 +1259,7 @@
     return `
       <div class="quiz-topbar">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <button class="btn btn-sm" id="quiz-exit">← 退出</button>
+          <button class="btn btn-sm" id="quiz-exit">← 返回</button>
           <div>
             <div style="font-size:14.5px;font-weight:700;">${esc(qz.title)}</div>
             <div style="font-size:12px;color:var(--text-muted);">${esc(qz.subtitle || "")} · ${isMasked ? `重练遮罩中 (${answeredCount}/${total})` : `已答 ${answeredCount}/${total}`}</div>
