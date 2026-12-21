@@ -562,7 +562,7 @@
       <div class="hero-banner">
         <div>
           <h2>HKSI Paper 1 香港证券及期货从业员资格考试（卷一）</h2>
-          <p>已全面核对并升级至 2026年4月第 3.5 版官方温习手册（2026年6月30日起生效）：涵盖 9 章专项题库（793 题）、3.5 版新考纲精编专题（20 题）、官方双语模拟卷（60 题）、官方历届真题（60 题）、7 套仿真试卷（356 题）及 ${DATA.flashcards.length} 张手册知识测验闪卡。</p>
+          <p>已全面核对并升级至 2026年4月第 3.5 版官方温习手册（2026年6月30日起生效）：涵盖 9 章专项题库（793 题）、3.5 版新考纲精编专题（20 题）、官方模拟卷（60 题）、官方往届样题（60 题）、7 套仿真试卷（356 题）及 ${DATA.flashcards.length} 张手册知识测验闪卡。</p>
           <div class="hero-pills">
             <span class="hero-pill">📝 实际考试：60 题单选题</span>
             <span class="hero-pill">⏱ 考试时长：90 分钟</span>
@@ -572,7 +572,7 @@
         <div class="hero-actions">
           <button class="btn btn-white" id="dash-start-mock">🎯 开始全真 60 题模拟考</button>
           <button class="btn btn-ghost-white" id="dash-start-v35">🆕 3.5版新规专题 (20题)</button>
-          <button class="btn btn-ghost-white" id="dash-start-official">🏛️ 官方双语 60 题真题</button>
+          <button class="btn btn-ghost-white" id="dash-start-official">🏛️ 官方模拟 60 题</button>
         </div>
       </div>
 
@@ -633,7 +633,7 @@
                         <div style="font-size:12px;color:var(--text-muted);">${formatDate(h.createdAt)} · 用时 ${formatTime(h.elapsedSec)}</div>
                       </div>
                       <div style="display:flex;align-items:center;gap:10px;">
-                        <span class="badge ${h.passed ? "badge-success" : "badge-danger"}">${h.passed ? "合格 PASS" : "不合格 FAIL"} · ${h.correct}/${h.total} (${h.pct}%)</span>
+                        <span class="badge ${h.passed ? "badge-success" : "badge-danger"}">${h.passed ? "合格" : "不合格"} · ${h.correct}/${h.total} (${h.pct}%)</span>
                         <button class="btn btn-sm" data-view-report="${h.id}">查看报告</button>
                       </div>
                     </div>
@@ -784,7 +784,7 @@
         </div>
       </div>
 
-      <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">官方真题卷 & 全真模拟套卷（共 ${DATA.papers.length} 套）</h3>
+      <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">官方模拟／往届样题 & 全真模拟套卷（共 ${DATA.papers.length} 套）</h3>
       <div class="papers-grid">${papersHtml}</div>
     `;
   }
@@ -1024,7 +1024,7 @@
                 <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
                   <div>
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
-                      <span class="badge ${h.passed ? "badge-success" : "badge-danger"}">${h.passed ? "合格 PASS" : "不合格 FAIL"}</span>
+                      <span class="badge ${h.passed ? "badge-success" : "badge-danger"}">${h.passed ? "合格" : "不合格"}</span>
                       <strong style="font-size:15px;">${esc(h.title)}</strong>
                     </div>
                     <div style="font-size:12.5px;color:var(--text-muted);">
@@ -1058,8 +1058,6 @@
       if (!kw) return true;
       const hay = normZh(
         q.stem +
-          " " +
-          (q.stemEn || "") +
           " " +
           Object.values(q.options).join(" ") +
           " " +
@@ -1098,7 +1096,7 @@
           <option value="v35_new" ${state.searchSource === "v35_new" ? "selected" : ""}>🆕 3.5版新考纲精编 (${DATA.questions.filter((q) => q.source === "v35_new").length})</option>
           <option value="alerts" ${state.searchSource === "alerts" ? "selected" : ""}>⚠️ 含3.5版变动／旧规提示 (${DATA.questions.filter((q) => q.ruleAlert).length})</option>
           <option value="outdated" ${state.searchSource === "outdated" ? "selected" : ""}>🚫 旧规过时题参考 (${DATA.questions.filter((q) => q.outdatedAnswer).length})</option>
-          <option value="official" ${state.searchSource === "official" ? "selected" : ""}>官方真题/模拟 (120)</option>
+          <option value="official" ${state.searchSource === "official" ? "selected" : ""}>官方模拟／往届样题 (120)</option>
           <option value="explained" ${state.searchSource === "explained" ? "selected" : ""}>含详细解析题目</option>
           <option value="chapter_bank" ${state.searchSource === "chapter_bank" ? "selected" : ""}>海量章节题库 (793)</option>
         </select>
@@ -1170,7 +1168,6 @@
           </div>
         </div>
         <div style="font-size:15px;font-weight:500;white-space:pre-line;margin-bottom:10px;">${esc(q.stem)}</div>
-        ${q.stemEn ? `<div class="q-stem-en" style="margin-bottom:10px;">${esc(q.stemEn)}</div>` : ""}
         <div style="display:grid;gap:6px;margin-bottom:10px;">
           ${["A", "B", "C", "D"]
             .map((L) => {
@@ -1184,7 +1181,6 @@
               }
               return `<div class="static-opt ${!showAnswer ? "clickable" : ""}" style="${styleStr}" ${!showAnswer ? `data-list-choose="${q.id}:${L}"` : ""}>
                 <strong>${L}.</strong> ${esc(q.options[L])}
-                ${q.optionsEn && q.optionsEn[L] ? `<div style="font-size:12px;color:var(--text-muted);">${esc(q.optionsEn[L])}</div>` : ""}
               </div>`;
             })
             .join("")}
@@ -1212,7 +1208,6 @@
     const isBookmarked = progress.bookmarks.includes(q.id);
     const struckSet = isMasked ? new Set() : (qz.struck[q.id] || new Set());
     const answeredCount = isMasked ? Object.keys(qz.retestAnswers).length : Object.keys(qz.answers).length;
-    const hasEn = Boolean(q.stemEn);
     const hasAnyOriginal = Object.keys(qz.answers).length > 0 || qz.flagged.size > 0;
 
     const navDots = qz.questions
@@ -1247,14 +1242,11 @@
         }
         if (struckSet.has(L) && !isInstantRevealed) cls += " struck";
 
-        const showZh = !hasEn || progress.langMode !== "en";
-        const showEn = hasEn && progress.langMode !== "zh";
         return `
           <div class="${cls}" data-choose="${L}" role="button" tabindex="0">
             <span class="option-letter">${L}</span>
             <div class="option-text">
-              ${showZh ? esc(q.options[L]) : ""}
-              ${showEn && q.optionsEn && q.optionsEn[L] ? `<span class="option-en" style="${!showZh ? "font-size:14.5px;color:var(--text);margin-top:0;" : ""}">${esc(q.optionsEn[L])}</span>` : ""}
+              ${esc(q.options[L])}
             </div>
             ${!isInstantRevealed && !isMasked ? `<button class="strike-btn" data-strike="${L}" title="划线排除该干扰项">排除</button>` : ""}
           </div>
@@ -1315,15 +1307,6 @@
                 </div>
                 <div class="q-actions">
                   ${
-                    hasEn
-                      ? `<select id="lang-mode-select" class="select" style="padding:4px 8px;font-size:12px;">
-                          <option value="both" ${progress.langMode === "both" ? "selected" : ""}>中英对照</option>
-                          <option value="zh" ${progress.langMode === "zh" ? "selected" : ""}>仅中文</option>
-                          <option value="en" ${progress.langMode === "en" ? "selected" : ""}>English</option>
-                        </select>`
-                      : ""
-                  }
-                  ${
                     isInstantRevealed
                       ? `<button class="btn btn-xs btn-warning-soft" id="quiz-redo-one" title="清除本题当前勾选与答案提示，立即重做本题">🔄 重做本题</button>`
                       : ""
@@ -1341,8 +1324,7 @@
                 </div>
               </div>
 
-              ${!hasEn || progress.langMode !== "en" ? `<div class="q-stem">${esc(q.stem)}</div>` : ""}
-              ${hasEn && progress.langMode !== "zh" ? `<div class="q-stem-en" style="${progress.langMode === "en" ? "font-size:15.5px;color:var(--text);" : ""}">${esc(q.stemEn)}</div>` : ""}
+              <div class="q-stem">${esc(q.stem)}</div>
 
               <div class="options-list">${optionsHtml}</div>
 
@@ -1429,7 +1411,7 @@
         <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
           <div class="score-circle ${r.passed ? "pass" : "fail"}">
             <span class="score-pct">${r.pct}%</span>
-            <span class="score-tag">${r.passed ? "合格 PASS" : "不合格"}</span>
+            <span class="score-tag">${r.passed ? "合格" : "不合格"}</span>
           </div>
           <div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
@@ -1539,7 +1521,6 @@
                       </div>
                     </div>
                     <div style="font-size:15px;font-weight:500;white-space:pre-line;margin-bottom:10px;">${esc(q.stem)}</div>
-                    ${q.stemEn ? `<div class="q-stem-en" style="margin-bottom:10px;">${esc(q.stemEn)}</div>` : ""}
                     <div style="display:grid;gap:6px;margin-bottom:10px;">
                       ${["A", "B", "C", "D"]
                         .map((L) => {
@@ -1554,7 +1535,6 @@
                           }
                           return `<div class="static-opt ${!showAnswer ? "clickable" : ""}" style="${styleStr}" ${!showAnswer ? `data-list-choose="${q.id}:${L}"` : ""}>
                             <strong>${L}.</strong> ${esc(q.options[L])}
-                            ${q.optionsEn && q.optionsEn[L] ? `<div style="font-size:12px;color:var(--text-muted);">${esc(q.optionsEn[L])}</div>` : ""}
                           </div>`;
                         })
                         .join("")}
@@ -2247,7 +2227,7 @@
           if (state.searchSource === "official" && q.source !== "official_mock" && q.source !== "official_past") return false;
           if (state.searchSource === "chapter_bank" && q.source !== "chapter_bank") return false;
           if (!kw) return true;
-          return normZh(q.stem + " " + (q.stemEn || "") + " " + Object.values(q.options).join(" ") + " " + (q.explanation || "")).includes(kw);
+          return normZh(q.stem + " " + Object.values(q.options).join(" ") + " " + (q.explanation || "")).includes(kw);
         });
         startSession({
           title: `关键词专题练习${state.searchQuery ? `：「${state.searchQuery}」` : ""}`,
@@ -2336,15 +2316,6 @@
 
       const bmBtn = document.getElementById("quiz-bm");
       if (bmBtn) bmBtn.onclick = () => { toggleBookmark(q.id); render(); };
-
-      const langSel = document.getElementById("lang-mode-select");
-      if (langSel) {
-        langSel.onchange = () => {
-          progress.langMode = langSel.value;
-          saveProgress();
-          render();
-        };
-      }
 
       const prevBtn = document.getElementById("quiz-prev");
       if (prevBtn) prevBtn.onclick = () => { if (qz.index > 0) { qz.index--; render(); if (window.scrollY > 120) window.scrollTo({ top: 0 }); } };
