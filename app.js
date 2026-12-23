@@ -9,7 +9,7 @@
   }
 
   const STORAGE_KEY = "hksi_paper1_state_v1";
-  const APP_UPDATED_AT = "2026-12-21 17:41";
+  const APP_UPDATED_AT = "2026-12-23 17:34";
   const QMAP = new Map(DATA.questions.map((q) => [q.id, q]));
   const CHMAP = new Map(DATA.chapters.map((c) => [c.id, c]));
   const MANUAL_SECTIONS = DATA.manualSections || {};
