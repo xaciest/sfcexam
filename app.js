@@ -9,7 +9,7 @@
   }
 
   const STORAGE_KEY = "hksi_paper1_state_v1";
-  const APP_UPDATED_AT = "2026-12-23 17:40";
+  const APP_UPDATED_AT = "2026-12-23 17:45";
   const QMAP = new Map(DATA.questions.map((q) => [q.id, q]));
   const CHMAP = new Map(DATA.chapters.map((c) => [c.id, c]));
   const MANUAL_SECTIONS = DATA.manualSections || {};
@@ -840,34 +840,36 @@
           : `
           <div class="flashcard-stage has-bottom-dock">
             <div class="flashcard-box" id="fc-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div class="flashcard-top-row">
                 <span class="badge badge-primary">${esc(CHMAP.get(current.chapter).title)}</span>
-                <span style="font-size:13px;color:var(--text-muted);font-weight:600;">${state.flashIndex + 1} / ${cards.length} ${isMastered ? "· ✅ 已掌握" : ""}</span>
+                <span class="flashcard-counter">${state.flashIndex + 1} / ${cards.length} ${isMastered ? "· ✅ 已掌握" : ""}</span>
               </div>
-              <div class="flashcard-q">${esc(current.q)}</div>
-              ${
-                state.flashFlipped
-                  ? (() => {
-                      const ms = current.manualKey ? MANUAL_SECTIONS[current.manualKey] : null;
-                      return `<div class="flashcard-a">
-                        <strong>官方参考答案与要点解析：</strong>
-                        <div class="flashcard-a-body">${esc(current.a)}</div>
-                        ${
-                          ms
-                            ? `<div class="manual-quote-box" style="margin-top:12px;">
-                                <div class="manual-quote-header">
-                                  <span>📘 对应温习手册原文 · 第 ${ms.ch} 章 ${esc(ms.secId)} 节（手册 p.${esc(ms.manualPage)} / PDF 第 ${ms.pdfPage} 页）</span>
-                                </div>
-                                <div style="font-size:12px;color:var(--text-muted);margin-bottom:5px;">${esc(ms.heading)}</div>
-                                <div class="manual-quote-text">${esc(ms.text)}</div>
-                              </div>`
-                            : ""
-                        }
-                        ${current.exactSource ? `<div style="margin-top:10px;font-size:12px;color:var(--text-muted);">📄 题目出处：${esc(current.exactSource)}</div>` : ""}
-                      </div>`;
-                    })()
-                  : `<div class="flashcard-prompt">👆 点击卡片或按 <kbd>Space</kbd> 查看完整答案与官方温习手册详解</div>`
-              }
+              <div class="flashcard-q" id="fc-q-click">${esc(current.q)}</div>
+              <div class="flashcard-body-pane">
+                ${
+                  state.flashFlipped
+                    ? (() => {
+                        const ms = current.manualKey ? MANUAL_SECTIONS[current.manualKey] : null;
+                        return `<div class="flashcard-a">
+                          <strong>官方参考答案与要点解析：</strong>
+                          <div class="flashcard-a-body">${esc(current.a)}</div>
+                          ${
+                            ms
+                              ? `<div class="manual-quote-box" style="margin-top:12px;">
+                                  <div class="manual-quote-header">
+                                    <span>📘 对应温习手册原文 · 第 ${ms.ch} 章 ${esc(ms.secId)} 节（手册 p.${esc(ms.manualPage)} / PDF 第 ${ms.pdfPage} 页）</span>
+                                  </div>
+                                  <div style="font-size:12px;color:var(--text-muted);margin-bottom:5px;">${esc(ms.heading)}</div>
+                                  <div class="manual-quote-text">${esc(ms.text)}</div>
+                                </div>`
+                              : ""
+                          }
+                          ${current.exactSource ? `<div style="margin-top:10px;font-size:12px;color:var(--text-muted);">📄 题目出处：${esc(current.exactSource)}</div>` : ""}
+                        </div>`;
+                      })()
+                    : `<div class="flashcard-prompt" id="fc-prompt-click">👆 点击卡片或按 <kbd>Space</kbd> 查看完整答案与官方温习手册详解</div>`
+                }
+              </div>
             </div>
           </div>
 
@@ -2124,8 +2126,10 @@
         toast("已重置闪卡掌握状态");
       };
     }
-    const fcCard = document.getElementById("fc-card");
-    if (fcCard) fcCard.onclick = () => { state.flashFlipped = !state.flashFlipped; render(); };
+    const fcQClick = document.getElementById("fc-q-click");
+    if (fcQClick) fcQClick.onclick = () => { state.flashFlipped = !state.flashFlipped; render(); };
+    const fcPromptClick = document.getElementById("fc-prompt-click");
+    if (fcPromptClick) fcPromptClick.onclick = () => { state.flashFlipped = true; render(); };
     const fcFlip = document.getElementById("fc-flip");
     if (fcFlip) fcFlip.onclick = () => { state.flashFlipped = !state.flashFlipped; render(); };
     const fcPrev = document.getElementById("fc-prev");
