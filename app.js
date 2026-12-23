@@ -9,7 +9,7 @@
   }
 
   const STORAGE_KEY = "hksi_paper1_state_v1";
-  const APP_UPDATED_AT = "2026-12-23 17:34";
+  const APP_UPDATED_AT = "2026-12-23 17:40";
   const QMAP = new Map(DATA.questions.map((q) => [q.id, q]));
   const CHMAP = new Map(DATA.chapters.map((c) => [c.id, c]));
   const MANUAL_SECTIONS = DATA.manualSections || {};
@@ -866,7 +866,7 @@
                         ${current.exactSource ? `<div style="margin-top:10px;font-size:12px;color:var(--text-muted);">📄 题目出处：${esc(current.exactSource)}</div>` : ""}
                       </div>`;
                     })()
-                  : `<div style="text-align:center;padding:24px 0;color:var(--text-muted);font-size:13.5px;">👆 点击卡片或按 <kbd>Space</kbd> 查看完整答案与官方温习手册详解</div>`
+                  : `<div class="flashcard-prompt">👆 点击卡片或按 <kbd>Space</kbd> 查看完整答案与官方温习手册详解</div>`
               }
             </div>
           </div>
@@ -1149,7 +1149,7 @@
     const showAnswer = !isHidden;
 
     return `
-      <div class="review-item">
+      <div class="review-item" data-review-qid="${q.id}">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <span class="badge badge-primary">第 ${q.chapter} 章</span>
@@ -1269,7 +1269,13 @@
           <button class="btn btn-sm ${isMasked ? "btn-warning-soft" : ""}" id="quiz-toggle-mask" title="暂时隐藏已勾选标记和答案提示，方便重复练习 (快捷键 H)">
             ${isMasked ? "👁️ 恢复原标记与答案" : "🙈 隐藏标记与答案"}
           </button>
-          ${qz.mode !== "exam" && hasAnyOriginal && !isMasked ? `<button class="btn btn-sm" id="quiz-reset-session" title="清空本轮作答从头重刷">🔄 重刷本轮</button>` : ""}
+          ${
+            isMasked && Object.keys(qz.retestAnswers).length > 0
+              ? `<button class="btn btn-sm" id="quiz-clear-retest" title="清空当前重测勾选">🔄 清空重测</button>`
+              : qz.mode !== "exam" && hasAnyOriginal && !isMasked
+              ? `<button class="btn btn-sm" id="quiz-reset-session" title="清空本轮作答从头重刷">🔄 重刷本轮</button>`
+              : ""
+          }
           <span id="quiz-timer-display" class="quiz-timer ${qz.mode === "exam" && qz.remainingSec <= 600 ? "urgent" : ""}">
             ⏱ ${qz.mode === "exam" ? formatTime(qz.remainingSec) : formatTime(qz.elapsedSec)}
           </span>
@@ -1277,18 +1283,6 @@
           <button class="btn btn-sm btn-primary" id="quiz-submit">交卷评分</button>
         </div>
       </div>
-
-      ${
-        isMasked
-          ? `<div class="mask-banner">
-              <span>🙈 <strong>重练隐藏模式已开启</strong>：原已勾选的选项、标记旗标、排除线和答案提示已暂时隐藏（原记录安全保留）。你现在可直接盲刷重测，随时可恢复原记录。</span>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                ${Object.keys(qz.retestAnswers).length > 0 ? `<button class="btn btn-xs" id="quiz-clear-retest">清空重测勾选</button>` : ""}
-                <button class="btn btn-xs btn-primary" id="quiz-unmask-inline">👁️ 恢复原记录</button>
-              </div>
-            </div>`
-          : ""
-      }
 
       ${
         qz.paused
@@ -1309,16 +1303,11 @@
                 </div>
                 <div class="q-actions">
                   ${
-                    isInstantRevealed
-                      ? `<button class="btn btn-xs btn-warning-soft" id="quiz-redo-one" title="清除本题当前勾选与答案提示，立即重做本题">🔄 重做本题</button>`
-                      : ""
-                  }
-                  ${
                     !isMasked
                       ? `<button class="btn btn-xs ${isFlagged ? "btn-soft" : ""}" id="quiz-flag" title="标记待复查 (快捷键 F)">
                           ${isFlagged ? "🚩 已标记" : "🏳️ 标记"}
                         </button>`
-                      : `<span class="badge badge-warning">标记已隐藏</span>`
+                      : `<button class="btn btn-xs btn-warning-soft" disabled title="重练遮罩中，原标记已安全保留">🙈 遮罩中</button>`
                   }
                   <button class="btn btn-xs ${isBookmarked ? "btn-soft" : ""}" id="quiz-bm">
                     ${isBookmarked ? "⭐ 已收藏" : "☆ 收藏"}
@@ -1372,14 +1361,15 @@
             <div class="dock-inner">
               <div class="dock-left">
                 <button class="btn dock-btn-nav" id="quiz-prev" ${qz.index === 0 ? "disabled" : ""}>← 上一题</button>
+                ${isInstantRevealed ? `<button class="btn btn-sm btn-warning-soft" id="quiz-redo-one" title="清除本题当前勾选与答案提示，立即重做本题">🔄 重做</button>` : ""}
               </div>
               <div class="dock-center">
                 <button class="btn btn-sm dock-btn-mask ${isMasked ? "btn-warning-soft" : ""}" id="quiz-toggle-mask-dock" title="暂时隐藏已勾选标记和答案提示 (快捷键 H)">
                   ${isMasked ? "👁️ 恢复原标记与答案" : "🙈 隐藏标记与答案"}
                 </button>
-                ${qz.mode === "wrong" && isInstantRevealed && chosen === q.answer ? `<button class="btn btn-sm btn-accent" id="quiz-master-wrong">✓ 移出错题本</button>` : ""}
               </div>
               <div class="dock-right">
+                ${qz.mode === "wrong" && isInstantRevealed && chosen === q.answer ? `<button class="btn btn-sm btn-accent" id="quiz-master-wrong">✓ 移出</button>` : ""}
                 ${
                   qz.index < total - 1
                     ? `<button class="btn btn-primary dock-btn-nav" id="quiz-next">下一题 →</button>`
@@ -1498,7 +1488,7 @@
                 const selfChoice = state.listSelfChoices[q.id] || null;
                 const showAnswer = !isHidden;
                 return `
-                  <div class="review-item" style="border-left:4px solid ${showAnswer ? (it.correct ? "var(--success)" : "var(--danger)") : "var(--border-strong)"};">
+                  <div class="review-item" data-review-qid="${q.id}" style="border-left:4px solid ${showAnswer ? (it.correct ? "var(--success)" : "var(--danger)") : "var(--border-strong)"};">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                         <strong>第 ${it.num} 题</strong>
@@ -1950,6 +1940,31 @@
       btn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
+    // Helper: keep the currently viewed question card anchored at the exact same vertical viewport position across re-renders
+    function renderAnchoredToCard(targetQid) {
+      let anchorId = targetQid || null;
+      let oldTop = null;
+      if (anchorId) {
+        const el = main.querySelector(`[data-review-qid="${anchorId}"]`);
+        if (el) oldTop = el.getBoundingClientRect().top;
+      } else {
+        const cards = Array.from(main.querySelectorAll("[data-review-qid]"));
+        const visible = cards.find((c) => c.getBoundingClientRect().bottom > 80) || cards[0];
+        if (visible) {
+          anchorId = visible.getAttribute("data-review-qid");
+          oldTop = visible.getBoundingClientRect().top;
+        }
+      }
+      render();
+      if (anchorId && oldTop !== null) {
+        const nextEl = main.querySelector(`[data-review-qid="${anchorId}"]`);
+        if (nextEl) {
+          const delta = nextEl.getBoundingClientRect().top - oldTop;
+          if (Math.abs(delta) > 0.5) window.scrollBy(0, delta);
+        }
+      }
+    }
+
     // Global Hide/Show Answers toggle & per-card self-test handlers (Wrong Book, Bookmarks, Search, Report)
     main.querySelectorAll("[data-toggle-list-hide]").forEach((btn) => {
       btn.onclick = () => {
@@ -1957,14 +1972,15 @@
         state.listRevealed.clear();
         state.listSelfChoices = {};
         toast(state.listHideAnswers ? "已隐藏答案与标记，可直接点击选项自测" : "已恢复显示全部答案与标记");
-        render();
+        renderAnchoredToCard(null);
       };
     });
 
     main.querySelectorAll("[data-list-reveal]").forEach((btn) => {
       btn.onclick = () => {
-        state.listRevealed.add(btn.getAttribute("data-list-reveal"));
-        render();
+        const qid = btn.getAttribute("data-list-reveal");
+        state.listRevealed.add(qid);
+        renderAnchoredToCard(qid);
       };
     });
 
@@ -1973,7 +1989,7 @@
         const qid = btn.getAttribute("data-list-rehide");
         state.listRevealed.delete(qid);
         delete state.listSelfChoices[qid];
-        render();
+        renderAnchoredToCard(qid);
       };
     });
 
@@ -1985,7 +2001,7 @@
         state.listSelfChoices[qid] = letter;
         state.listRevealed.add(qid);
         recordAnswer(qid, letter, letter === q.answer);
-        render();
+        renderAnchoredToCard(qid);
       };
     });
 
