@@ -1109,6 +1109,13 @@ button, input, select {
   justify-content: center;
 }
 
+.bm-btn-fixed,
+[data-bm],
+[data-fc-bm] {
+  min-width: 78px;
+  justify-content: center;
+}
+
 /* Navigator Grid */
 .nav-panel {
   background: var(--surface);

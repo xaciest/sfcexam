@@ -9,8 +9,9 @@
   }
 
   const STORAGE_KEY = "hksi_paper1_state_v1";
-  const APP_UPDATED_AT = "2026-12-23 17:45";
+  const APP_UPDATED_AT = "2026-12-23 17:53";
   const QMAP = new Map(DATA.questions.map((q) => [q.id, q]));
+  const FCMAP = new Map(DATA.flashcards.map((f) => [f.id, f]));
   const CHMAP = new Map(DATA.chapters.map((c) => [c.id, c]));
   const MANUAL_SECTIONS = DATA.manualSections || {};
 
@@ -24,6 +25,7 @@
           answered: parsed.answered || {}, // { qid: { lastChoice, correct, attempts, wrongCount, updatedAt } }
           wrongIds: Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [],
           bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+          flashBookmarks: Array.isArray(parsed.flashBookmarks) ? parsed.flashBookmarks : [],
           examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : [],
           flashMastered: Array.isArray(parsed.flashMastered) ? parsed.flashMastered : [],
           theme: parsed.theme || "light",
@@ -37,6 +39,7 @@
       answered: {},
       wrongIds: [],
       bookmarks: [],
+      flashBookmarks: [],
       examHistory: [],
       flashMastered: [],
       theme: "light",
@@ -70,6 +73,7 @@
     flashOnlyUnmastered: false,
     flashIndex: 0,
     flashFlipped: false,
+    bookmarkTab: "all", // all | questions | flashcards
     reviewFilter: "all", // all | wrong | flagged
     navFilter: "all", // all | unanswered | flagged
     listHideAnswers: false, // Hide answers/marks in wrong book, bookmarks, search & report review
@@ -219,6 +223,18 @@
     saveProgress();
   }
 
+  function toggleFlashBookmark(fcId) {
+    const idx = progress.flashBookmarks.indexOf(fcId);
+    if (idx >= 0) {
+      progress.flashBookmarks.splice(idx, 1);
+      toast("已取消收藏闪卡");
+    } else {
+      progress.flashBookmarks.unshift(fcId);
+      toast("已收藏本张闪卡");
+    }
+    saveProgress();
+  }
+
   function removeFromWrong(qid) {
     progress.wrongIds = progress.wrongIds.filter((id) => id !== qid);
     saveProgress();
@@ -268,7 +284,7 @@
       correct,
       accuracy: attempted ? Math.round((correct / attempted) * 100) : 0,
       wrongCount: progress.wrongIds.length,
-      bookmarkCount: progress.bookmarks.length,
+      bookmarkCount: progress.bookmarks.length + progress.flashBookmarks.length,
       examCount: progress.examHistory.length,
       passedExams,
     };
@@ -795,6 +811,8 @@
     let cards = DATA.flashcards.slice();
     if (state.flashChapterFilter === "v35") {
       cards = cards.filter((c) => c.id.startsWith("FC-V35-"));
+    } else if (state.flashChapterFilter === "bookmarked") {
+      cards = cards.filter((c) => progress.flashBookmarks.includes(c.id));
     } else if (state.flashChapterFilter !== "all") {
       cards = cards.filter((c) => c.chapter === Number(state.flashChapterFilter));
     }
@@ -805,6 +823,7 @@
 
     const current = cards[state.flashIndex] || null;
     const isMastered = current && progress.flashMastered.includes(current.id);
+    const isFcBookmarked = current && progress.flashBookmarks.includes(current.id);
     const totalMastered = progress.flashMastered.length;
 
     return `
@@ -819,6 +838,7 @@
       <div class="search-bar" style="align-items:center;">
         <select id="fc-ch-filter" class="select">
           <option value="all">全部章节（${DATA.flashcards.length} 张）</option>
+          <option value="bookmarked" ${state.flashChapterFilter === "bookmarked" ? "selected" : ""}>⭐ 已收藏闪卡（${progress.flashBookmarks.length} 张）</option>
           <option value="v35" ${state.flashChapterFilter === "v35" ? "selected" : ""}>🆕 3.5 版新增考点速记卡（${DATA.flashcards.filter((f) => f.id.startsWith("FC-V35-")).length} 张）</option>
           ${DATA.chapters
             .map((c) => {
@@ -836,13 +856,16 @@
 
       ${
         !current
-          ? `<div class="card empty-state"><div class="empty-icon">🎉</div><h3>当前筛选下的知识闪卡已全部掌握！</h3><p style="margin-top:6px;">取消勾选“仅看未掌握”可重新复习全部内容。</p></div>`
+          ? `<div class="card empty-state"><div class="empty-icon">${state.flashChapterFilter === "bookmarked" ? "⭐" : "🎉"}</div><h3>${state.flashChapterFilter === "bookmarked" ? "当前还没有收藏任何知识闪卡" : "当前筛选下的知识闪卡已全部掌握！"}</h3><p style="margin-top:6px;">${state.flashChapterFilter === "bookmarked" ? "切换回全部章节，点击卡片右上角「☆ 收藏」即可加入收藏夹。" : "取消勾选“仅看未掌握”可重新复习全部内容。"}</p></div>`
           : `
           <div class="flashcard-stage has-bottom-dock">
             <div class="flashcard-box" id="fc-card">
               <div class="flashcard-top-row">
                 <span class="badge badge-primary">${esc(CHMAP.get(current.chapter).title)}</span>
-                <span class="flashcard-counter">${state.flashIndex + 1} / ${cards.length} ${isMastered ? "· ✅ 已掌握" : ""}</span>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                  <span class="flashcard-counter">${state.flashIndex + 1} / ${cards.length} ${isMastered ? "· ✅ 已掌握" : ""}</span>
+                  <button class="btn btn-xs bm-btn-fixed ${isFcBookmarked ? "btn-soft" : ""}" id="fc-bm" title="收藏或取消收藏本张闪卡 (快捷键 S)">${isFcBookmarked ? "⭐ 已收藏" : "☆ 收藏"}</button>
+                </div>
               </div>
               <div class="flashcard-q" id="fc-q-click">${esc(current.q)}</div>
               <div class="flashcard-body-pane">
@@ -886,7 +909,7 @@
                 <button class="btn btn-primary dock-btn-nav" id="fc-next" ${state.flashIndex >= cards.length - 1 ? "disabled" : ""}>下一张 →</button>
               </div>
             </div>
-            <div class="dock-kbd">快捷键：<kbd>Space</kbd> 翻转卡片 · <kbd>←</kbd> / <kbd>→</kbd> 切换 · <kbd>M</kbd> 标记已掌握</div>
+            <div class="dock-kbd">快捷键：<kbd>Space</kbd> 翻转卡片 · <kbd>←</kbd> / <kbd>→</kbd> 切换 · <kbd>M</kbd> 标记已掌握 · <kbd>S</kbd> 收藏</div>
           </div>
           `
       }
@@ -934,7 +957,7 @@
                 return renderStaticQuestionCard(q, {
                   extraBadge: rec ? `<span class="badge badge-danger">累计错 ${rec.wrongCount || 1} 次</span>` : "",
                   actionsHtml: `
-                    <button class="btn btn-xs" data-bm="${q.id}">${progress.bookmarks.includes(q.id) ? "⭐ 已收藏" : "☆ 收藏"}</button>
+                    <button class="btn btn-xs ${progress.bookmarks.includes(q.id) ? "btn-soft" : ""}" data-bm="${q.id}">${progress.bookmarks.includes(q.id) ? "⭐ 已收藏" : "☆ 收藏"}</button>
                     <button class="btn btn-xs btn-soft" data-rm-wrong="${q.id}">✓ 已掌握·移出</button>
                   `,
                 });
@@ -964,32 +987,99 @@
 
   function renderBookmarks() {
     const bmQs = progress.bookmarks.map((id) => QMAP.get(id)).filter(Boolean);
+    const bmFcs = progress.flashBookmarks.map((id) => FCMAP.get(id)).filter(Boolean);
+    const totalBm = bmQs.length + bmFcs.length;
+    const showQs = state.bookmarkTab !== "flashcards" ? bmQs : [];
+    const showFcs = state.bookmarkTab !== "questions" ? bmFcs : [];
+
+    const fcCardsHtml = showFcs
+      .map((fc) => {
+        const isHidden = state.listHideAnswers && !state.listRevealed.has(fc.id);
+        const ms = fc.manualKey ? MANUAL_SECTIONS[fc.manualKey] : null;
+        return `
+          <div class="review-item" data-review-qid="${fc.id}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span class="badge badge-primary">第 ${fc.chapter} 章</span>
+                <span class="badge badge-success">🗂️ 知识闪卡</span>
+                ${progress.flashMastered.includes(fc.id) ? `<span class="badge">✅ 已掌握</span>` : ""}
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${
+                  state.listHideAnswers
+                    ? !isHidden
+                      ? `<button class="btn btn-xs btn-warning-soft" data-list-rehide="${fc.id}">🙈 再隐藏</button>`
+                      : `<button class="btn btn-xs btn-soft" data-list-reveal="${fc.id}">👁️ 显示答案</button>`
+                    : ""
+                }
+                <button class="btn btn-xs bm-btn-fixed btn-soft" data-fc-bm="${fc.id}">⭐ 已收藏</button>
+              </div>
+            </div>
+            <div style="font-size:15.5px;font-weight:600;line-height:1.65;margin-bottom:10px;">${esc(fc.q)}</div>
+            ${
+              !isHidden
+                ? `<div class="flashcard-a" style="margin-top:0;">
+                    <strong>官方参考答案与要点解析：</strong>
+                    <div class="flashcard-a-body">${esc(fc.a)}</div>
+                    ${
+                      ms
+                        ? `<div class="manual-quote-box" style="margin-top:10px;">
+                            <div class="manual-quote-header">
+                              <span>📘 2026年4月 3.5 版官方温习手册原文 · 第 ${ms.ch} 章 ${esc(ms.secId)} 节（手册 p.${esc(ms.manualPage)}）</span>
+                            </div>
+                            <div class="manual-quote-text">${esc(ms.text)}</div>
+                          </div>`
+                        : ""
+                    }
+                    ${fc.exactSource ? `<div style="margin-top:8px;font-size:12px;color:var(--text-muted);">📄 题目出处：${esc(fc.exactSource)}</div>` : ""}
+                  </div>`
+                : `<div style="font-size:12px;color:var(--text-muted);">💡 答案已隐藏，点右上角「👁️ 显示答案」核对。</div>`
+            }
+          </div>
+        `;
+      })
+      .join("");
+
     return `
       <div class="page-header">
         <div>
           <h2 class="page-title">收藏夹</h2>
-          <p class="page-subtitle">随时收藏重点题、易混淆法规题，考前集中巩固复习。</p>
+          <p class="page-subtitle">随时收藏重点考题与手册知识闪卡，考前集中巩固复习。</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          ${bmQs.length ? `<button class="btn ${state.listHideAnswers ? "btn-warning-soft" : ""}" data-toggle-list-hide>${state.listHideAnswers ? "👁️ 恢复显示答案" : "🙈 隐藏答案自测"}</button>` : ""}
+          ${totalBm ? `<button class="btn ${state.listHideAnswers ? "btn-warning-soft" : ""}" data-toggle-list-hide>${state.listHideAnswers ? "👁️ 恢复显示答案" : "🙈 隐藏答案自测"}</button>` : ""}
           ${bmQs.length ? `<button class="btn btn-primary" id="bm-practice-all">⭐ 专项练习收藏题 (${bmQs.length} 题)</button>` : ""}
+          ${bmFcs.length ? `<button class="btn btn-soft" id="bm-review-fc">🗂️ 复习收藏闪卡 (${bmFcs.length} 张)</button>` : ""}
         </div>
       </div>
-      <div class="${bmQs.length ? "has-bottom-dock" : ""}">
+
       ${
-        !bmQs.length
-          ? `<div class="card empty-state"><div class="empty-icon">⭐</div><h3>还没有收藏题目</h3><p style="margin-top:6px;">刷题时点击右上角“收藏”按钮即可加入这里。</p></div>`
-          : bmQs
+        totalBm
+          ? `<div class="tabs" style="margin-bottom:14px;">
+              <button class="tab-btn ${state.bookmarkTab === "all" ? "active" : ""}" data-bmtab="all">全部收藏 (${totalBm})</button>
+              <button class="tab-btn ${state.bookmarkTab === "questions" ? "active" : ""}" data-bmtab="questions">考题 (${bmQs.length})</button>
+              <button class="tab-btn ${state.bookmarkTab === "flashcards" ? "active" : ""}" data-bmtab="flashcards">知识闪卡 (${bmFcs.length})</button>
+            </div>`
+          : ""
+      }
+
+      <div class="${totalBm ? "has-bottom-dock" : ""}">
+      ${
+        !totalBm
+          ? `<div class="card empty-state"><div class="empty-icon">⭐</div><h3>还没有收藏考题或知识闪卡</h3><p style="margin-top:6px;">在任意刷题页、错题本、检索页或知识闪卡页点击「☆ 收藏」即可加入这里。</p></div>`
+          : !showQs.length && !showFcs.length
+          ? `<div class="card empty-state"><div class="empty-icon">⭐</div><h3>当前分类下暂无收藏</h3></div>`
+          : `${showQs
               .map((q) =>
                 renderStaticQuestionCard(q, {
-                  actionsHtml: `<button class="btn btn-xs" data-bm="${q.id}">取消收藏</button>`,
+                  actionsHtml: `<button class="btn btn-xs bm-btn-fixed btn-soft" data-bm="${q.id}">⭐ 已收藏</button>`,
                 })
               )
-              .join("")
+              .join("")}${fcCardsHtml}`
       }
       </div>
       ${
-        bmQs.length
+        totalBm
           ? `<div class="fixed-bottom-dock">
               <div class="dock-inner">
                 <div class="dock-left">
@@ -999,7 +1089,11 @@
                   <button class="btn dock-btn-mask ${state.listHideAnswers ? "btn-warning-soft" : ""}" data-toggle-list-hide>${state.listHideAnswers ? "👁️ 恢复显示答案" : "🙈 隐藏答案自测"}</button>
                 </div>
                 <div class="dock-right">
-                  <button class="btn btn-primary dock-btn-nav" data-bm-practice-trigger>⭐ 专项练 (${bmQs.length})</button>
+                  ${
+                    bmQs.length
+                      ? `<button class="btn btn-primary dock-btn-nav" data-bm-practice-trigger>⭐ 练收藏题 (${bmQs.length})</button>`
+                      : `<button class="btn btn-primary dock-btn-nav" id="bm-review-fc-dock">🗂️ 看收藏卡 (${bmFcs.length})</button>`
+                  }
                 </div>
               </div>
             </div>`
@@ -1117,7 +1211,7 @@
           : slice
               .map((q) =>
                 renderStaticQuestionCard(q, {
-                  actionsHtml: `<button class="btn btn-xs" data-bm="${q.id}">${progress.bookmarks.includes(q.id) ? "⭐ 已收藏" : "☆ 收藏"}</button>`,
+                  actionsHtml: `<button class="btn btn-xs ${progress.bookmarks.includes(q.id) ? "btn-soft" : ""}" data-bm="${q.id}">${progress.bookmarks.includes(q.id) ? "⭐ 已收藏" : "☆ 收藏"}</button>`,
                 })
               )
               .join("")
@@ -1311,7 +1405,7 @@
                         </button>`
                       : `<button class="btn btn-xs btn-warning-soft" disabled title="重练遮罩中，原标记已安全保留">🙈 遮罩中</button>`
                   }
-                  <button class="btn btn-xs ${isBookmarked ? "btn-soft" : ""}" id="quiz-bm">
+                  <button class="btn btn-xs bm-btn-fixed ${isBookmarked ? "btn-soft" : ""}" id="quiz-bm" title="收藏或取消收藏本题 (快捷键 S)">
                     ${isBookmarked ? "⭐ 已收藏" : "☆ 收藏"}
                   </button>
                 </div>
@@ -1379,7 +1473,7 @@
                 }
               </div>
             </div>
-            <div class="dock-kbd">快捷键：<kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd> 或 <kbd>1</kbd>-<kbd>4</kbd> 选答案 · <kbd>←</kbd>/<kbd>→</kbd> 切题 · <kbd>F</kbd> 标记 · <kbd>H</kbd> 隐藏/恢复答案提示</div>
+            <div class="dock-kbd">快捷键：<kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><kbd>D</kbd> 或 <kbd>1</kbd>-<kbd>4</kbd> 选答案 · <kbd>←</kbd>/<kbd>→</kbd> 切题 · <kbd>F</kbd> 标记 · <kbd>S</kbd> 收藏 · <kbd>H</kbd> 隐藏/恢复答案提示</div>
           </div>
           `
       }
@@ -1511,7 +1605,7 @@
                               : `<button class="btn btn-xs btn-soft" data-list-reveal="${q.id}">👁️ 显示答案</button>`
                             : ""
                         }
-                        <button class="btn btn-xs" data-bm="${q.id}">${progress.bookmarks.includes(q.id) ? "⭐ 已收藏" : "☆ 收藏"}</button>
+                        <button class="btn btn-xs ${progress.bookmarks.includes(q.id) ? "btn-soft" : ""}" data-bm="${q.id}">${progress.bookmarks.includes(q.id) ? "⭐ 已收藏" : "☆ 收藏"}</button>
                       </div>
                     </div>
                     <div style="font-size:15px;font-weight:500;white-space:pre-line;margin-bottom:10px;">${esc(q.stem)}</div>
@@ -1848,6 +1942,7 @@
             answered: parsed.answered || {},
             wrongIds: Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [],
             bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+            flashBookmarks: Array.isArray(parsed.flashBookmarks) ? parsed.flashBookmarks : [],
             examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : [],
             flashMastered: Array.isArray(parsed.flashMastered) ? parsed.flashMastered : [],
             theme: parsed.theme || progress.theme,
@@ -1925,9 +2020,26 @@
 
     main.querySelectorAll("[data-bm]").forEach((el) => {
       el.addEventListener("click", () => {
-        toggleBookmark(el.getAttribute("data-bm"));
+        const qid = el.getAttribute("data-bm");
+        toggleBookmark(qid);
+        if (state.view === "bookmarks") render();
+        else renderAnchoredToCard(qid);
+      });
+    });
+
+    main.querySelectorAll("[data-fc-bm]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const fcId = el.getAttribute("data-fc-bm");
+        toggleFlashBookmark(fcId);
         render();
       });
+    });
+
+    main.querySelectorAll("[data-bmtab]").forEach((btn) => {
+      btn.onclick = () => {
+        state.bookmarkTab = btn.getAttribute("data-bmtab");
+        render();
+      };
     });
 
     main.querySelectorAll("[data-rm-wrong]").forEach((el) => {
@@ -2136,6 +2248,17 @@
     if (fcPrev) fcPrev.onclick = () => { state.flashIndex = Math.max(0, state.flashIndex - 1); state.flashFlipped = false; render(); if (window.scrollY > 120) window.scrollTo({ top: 0 }); };
     const fcNext = document.getElementById("fc-next");
     if (fcNext) fcNext.onclick = () => { state.flashIndex++; state.flashFlipped = false; render(); if (window.scrollY > 120) window.scrollTo({ top: 0 }); };
+    const fcBm = document.getElementById("fc-bm");
+    if (fcBm) {
+      fcBm.onclick = (e) => {
+        e.stopPropagation();
+        const cards = getActiveFlashcards();
+        const cur = cards[state.flashIndex];
+        if (!cur) return;
+        toggleFlashBookmark(cur.id);
+        render();
+      };
+    }
     const fcToggle = document.getElementById("fc-toggle-master");
     if (fcToggle) {
       fcToggle.onclick = () => {
@@ -2200,6 +2323,17 @@
     const bmPrac = document.getElementById("bm-practice-all");
     if (bmPrac) bmPrac.onclick = launchBmPractice;
     main.querySelectorAll("[data-bm-practice-trigger]").forEach((el) => { el.onclick = launchBmPractice; });
+    const goReviewFc = () => {
+      state.flashChapterFilter = "bookmarked";
+      state.flashOnlyUnmastered = false;
+      state.flashIndex = 0;
+      state.flashFlipped = false;
+      navigateTo("flashcards");
+    };
+    const bmReviewFc = document.getElementById("bm-review-fc");
+    if (bmReviewFc) bmReviewFc.onclick = goReviewFc;
+    const bmReviewFcDock = document.getElementById("bm-review-fc-dock");
+    if (bmReviewFcDock) bmReviewFcDock.onclick = goReviewFc;
 
     // History actions
     const clearHist = document.getElementById("btn-clear-history");
@@ -2423,6 +2557,8 @@
     let cards = DATA.flashcards.slice();
     if (state.flashChapterFilter === "v35") {
       cards = cards.filter((c) => c.id.startsWith("FC-V35-"));
+    } else if (state.flashChapterFilter === "bookmarked") {
+      cards = cards.filter((c) => progress.flashBookmarks.includes(c.id));
     } else if (state.flashChapterFilter !== "all") {
       cards = cards.filter((c) => c.chapter === Number(state.flashChapterFilter));
     }
@@ -2508,6 +2644,10 @@
         if (state.quiz.flagged.has(q.id)) state.quiz.flagged.delete(q.id);
         else state.quiz.flagged.add(q.id);
         render();
+      } else if (k === "S") {
+        const q = state.quiz.questions[state.quiz.index];
+        toggleBookmark(q.id);
+        render();
       } else if (k === "H") {
         toggleQuizMask();
       }
@@ -2533,6 +2673,12 @@
         else progress.flashMastered.push(cur.id);
         saveProgress();
         render();
+      } else if (e.key.toUpperCase() === "S" || e.key.toUpperCase() === "B") {
+        const cur = cards[state.flashIndex];
+        if (cur) {
+          toggleFlashBookmark(cur.id);
+          render();
+        }
       }
     }
   });
